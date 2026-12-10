@@ -72,6 +72,15 @@ it('reads its options from configuration', function (): void {
         ->and($line)->toContain('python:3.13-alpine');
 });
 
+it('copies every option except the binary', function (): void {
+    $options = new DockerOptions(image: 'python:3.13-alpine', network: 'bridge', memory: '1g', runtime: 'runsc', maxLifetime: 600);
+    $copy = $options->withBinary('/usr/local/bin/docker');
+
+    expect($copy->binary)->toBe('/usr/local/bin/docker')
+        ->and($options->binary)->toBe('docker')
+        ->and(array_slice($copy->runCommand('name'), 1))->toBe(array_slice($options->runCommand('name'), 1));
+});
+
 it('rejects options that could change what the command line means', function (array $options): void {
     new DockerOptions(...$options);
 })->with([

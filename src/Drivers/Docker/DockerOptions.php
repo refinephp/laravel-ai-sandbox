@@ -90,6 +90,29 @@ final readonly class DockerOptions
     }
 
     /**
+     * A copy of these options that runs the given docker binary.
+     */
+    public function withBinary(string $binary): self
+    {
+        return new self(
+            image: $this->image,
+            binary: $binary,
+            network: $this->network,
+            memory: $this->memory,
+            cpus: $this->cpus,
+            pidsLimit: $this->pidsLimit,
+            user: $this->user,
+            workspacePath: $this->workspacePath,
+            workspaceSize: $this->workspaceSize,
+            tmpSize: $this->tmpSize,
+            shell: $this->shell,
+            runtime: $this->runtime,
+            startTimeout: $this->startTimeout,
+            maxLifetime: $this->maxLifetime,
+        );
+    }
+
+    /**
      * The `docker run` command line that starts a sandbox container.
      *
      * Nothing from the host is mounted and no host environment variable is

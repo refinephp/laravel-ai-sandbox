@@ -292,9 +292,18 @@ final class DockerSandbox implements Sandbox
         }
 
         if (! $process->isSuccessful()) {
-            throw new SandboxUnavailableException('The Docker sandbox could not be started.', previous: new RuntimeException(
+            $failure = new RuntimeException(
                 "docker run exited with code {$process->getExitCode()}: ".substr($process->getErrorOutput(), 0, 2000),
-            ));
+            );
+
+            // 127 is the shell's "command not found" (macOS's sh answers 126
+            // for a missing path). The daemon uses the same codes when the
+            // image cannot run `sleep`, but then it says so itself.
+            if (in_array($process->getExitCode(), [126, 127], true) && ! str_contains($process->getErrorOutput(), 'Error response from daemon')) {
+                throw DockerBinary::notFound($this->options->binary, $failure);
+            }
+
+            throw new SandboxUnavailableException('The Docker sandbox could not be started.', previous: $failure);
         }
 
         return $this->container = $name;

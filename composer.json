@@ -1,0 +1,92 @@
+{
+    "$schema": "https://getcomposer.org/schema.json",
+    "name": "refinephp/laravel-ai-sandbox",
+    "description": "A sandboxed bash tool and a persistent per-conversation workspace for Laravel AI SDK agents.",
+    "keywords": [
+        "agent",
+        "ai",
+        "bash",
+        "code-interpreter",
+        "docker",
+        "laravel",
+        "laravel-ai",
+        "sandbox",
+        "tool"
+    ],
+    "homepage": "https://github.com/refinephp/laravel-ai-sandbox",
+    "support": {
+        "issues": "https://github.com/refinephp/laravel-ai-sandbox/issues",
+        "source": "https://github.com/refinephp/laravel-ai-sandbox",
+        "security": "https://github.com/refinephp/laravel-ai-sandbox/security/policy"
+    },
+    "license": "MIT",
+    "type": "library",
+    "authors": [
+        {
+            "name": "RefinePHP"
+        }
+    ],
+    "require": {
+        "php": "^8.3",
+        "illuminate/container": "^12.0|^13.0",
+        "illuminate/contracts": "^12.0|^13.0",
+        "illuminate/filesystem": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0",
+        "laravel/ai": ">=0.10.0 <2.0",
+        "league/flysystem": "^3.25.1",
+        "symfony/process": "^7.2|^8.0"
+    },
+    "require-dev": {
+        "aws/aws-sdk-php": "^3.369.1",
+        "larastan/larastan": "^3.0",
+        "laravel/pint": "^1.24",
+        "mockery/mockery": "^1.6.12",
+        "orchestra/testbench": "^10.6|^11.0",
+        "pestphp/pest": "^3.8|^4.0",
+        "pestphp/pest-plugin-laravel": "^3.2|^4.0"
+    },
+    "suggest": {
+        "aws/aws-sdk-php": "Required to use the agentcore driver (Amazon Bedrock AgentCore Code Interpreter)."
+    },
+    "autoload": {
+        "psr-4": {
+            "RefinePhp\\LaravelAiSandbox\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "RefinePhp\\LaravelAiSandbox\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "analyse": "phpstan analyse",
+        "format": "pint",
+        "format:test": "pint --test",
+        "test": "pest",
+        "test:unit": "pest tests/Unit",
+        "test:docker": "AI_SANDBOX_DOCKER_TESTS=1 pest --group=docker",
+        "quality": [
+            "@format:test",
+            "@analyse",
+            "@test"
+        ]
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "RefinePhp\\LaravelAiSandbox\\LaravelAiSandboxServiceProvider"
+            ],
+            "aliases": {
+                "Sandbox": "RefinePhp\\LaravelAiSandbox\\Facades\\Sandbox"
+            }
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        },
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

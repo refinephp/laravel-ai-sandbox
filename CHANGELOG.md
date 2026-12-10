@@ -7,6 +7,8 @@ All notable changes to Laravel AI Sandbox will be documented in this file.
 ### Fixed
 
 - The bash tool's `timeout_seconds` argument is now required and nullable instead of optional, so the tool schema is accepted by OpenAI strict function calling. `null` and a missing value both use the default timeout.
+- The Docker driver now finds `docker` when PHP runs with a minimal `PATH`, as under PHP-FPM, Laravel Herd or Valet. When the `binary` option is a bare command name, it is resolved once to a full path by searching `PATH` and then `/usr/local/bin`, `/opt/homebrew/bin`, `/Applications/Docker.app/Contents/Resources/bin` and `~/.docker/bin`. A configured path is used as given.
+- When the docker executable cannot be found or run, the Docker driver throws a `SandboxUnavailableException` that names the `ai-sandbox.drivers.docker.binary` option and the `AI_SANDBOX_DOCKER_BINARY` variable. It no longer gives only a generic "could not be started" message.
 
 ## [0.1.0] - 2026-12-09
 

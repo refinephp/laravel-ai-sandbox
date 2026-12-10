@@ -238,7 +238,7 @@ Options (`config/ai-sandbox.php`, `drivers.docker`):
 | `runtime` | none | For example `runsc` to run under gVisor. |
 | `start_timeout` | `120` | Seconds allowed for `docker run`, including a first image pull. |
 | `max_lifetime` | `3600` | Seconds before an idle container exits by itself. |
-| `binary` | `docker` | |
+| `binary` | `docker` | `AI_SANDBOX_DOCKER_BINARY`. A bare name is looked up on `PATH` and then in the usual install locations. A path is used as given. See [Docker under PHP-FPM](#docker-under-php-fpm-and-web-servers). |
 
 The default image is small and has no Python. For a data-analysis agent, point `image` at one that has what you need. Configure the same driver more than once to offer several images:
 
@@ -254,6 +254,25 @@ SandboxTools::for($chat->id, driver: 'python');
 ```
 
 With the default `network` of `none`, commands cannot install packages. Build an image that already contains them.
+
+#### Docker under PHP-FPM and web servers
+
+PHP-FPM and other web servers often run PHP with a minimal `PATH`. Laravel Herd and Valet on macOS are common examples. That `PATH` can leave out the directory `docker` is installed in, so the bash tool fails in a web request even though the same code works from a terminal or a queue worker started from one.
+
+When `binary` is a bare command name such as the default `docker`, the driver resolves it to a full path once, the first time it starts a sandbox. It searches `PATH` and then these directories:
+
+- `/usr/local/bin`
+- `/opt/homebrew/bin`
+- `/Applications/Docker.app/Contents/Resources/bin`
+- `~/.docker/bin`
+
+If docker is installed somewhere else, or cannot be found, starting a sandbox throws a `SandboxUnavailableException` that names this option, and the bash tool returns that message to the model. Set the full path to fix it:
+
+```dotenv
+AI_SANDBOX_DOCKER_BINARY=/usr/local/bin/docker
+```
+
+Run `which docker` in a terminal to find the path.
 
 ### AgentCore
 

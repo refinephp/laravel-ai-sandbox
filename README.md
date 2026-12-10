@@ -171,7 +171,9 @@ The package does not check who is allowed to use a key. Deciding that the curren
 | Argument | Type | Notes |
 |---|---|---|
 | `command` | string, required | Passed to the shell as written. |
-| `timeout_seconds` | integer, optional | Defaults to `timeout.default` (30). Clamped to `timeout.max` (120). |
+| `timeout_seconds` | integer or null, required | `null` (or a missing value) uses `timeout.default` (30). Clamped to `timeout.max` (120). |
+
+Every argument is listed as required, and optional values are expressed as nullable, so the schema works with OpenAI's strict function calling.
 
 The model receives plain text:
 

@@ -39,7 +39,7 @@ it('is a Laravel AI tool the model calls as bash', function (): void {
         ->and((string) $tool->description())->toContain('isolated sandbox')->toContain('30 seconds')->toContain('at most 120');
 });
 
-it('describes a required command and an optional timeout', function (): void {
+it('describes a required command and a required but nullable timeout', function (): void {
     Sandbox::fake();
 
     $schema = array_map(fn ($type): array => $type->toArray(), bashTool()->schema(new JsonSchemaTypeFactory));
@@ -47,8 +47,62 @@ it('describes a required command and an optional timeout', function (): void {
 
     expect(array_keys($schema))->toBe(['command', 'timeout_seconds'])
         ->and($schema['command']['type'])->toBe('string')
-        ->and($schema['timeout_seconds']['type'])->toBe('integer')
-        ->and($object['required'])->toBe(['command']);
+        ->and($schema['timeout_seconds']['type'])->toBe(['integer', 'null'])
+        ->and($schema['timeout_seconds']['minimum'])->toBe(1)
+        ->and($schema['timeout_seconds']['description'])->toContain('null for the default of 30')
+        ->and($object['required'])->toBe(['command', 'timeout_seconds']);
+});
+
+it('treats a missing timeout and a null timeout the same', function (): void {
+    $fake = Sandbox::fake();
+
+    bashTool()->handle(new Request(['command' => 'ls']));
+    bashTool()->handle(new Request(['command' => 'ls', 'timeout_seconds' => null]));
+
+    expect(array_map(fn ($command): int => $command->timeout, $fake->recorded()))->toBe([30, 30]);
+});
+
+it('gives every tool a schema that OpenAI strict function calling accepts', function (): void {
+    Sandbox::fake();
+
+    // Strict mode requires every property of every object to be listed in
+    // "required" (optional values are expressed as nullable instead), and
+    // additional properties to be disallowed wherever the builder states them.
+    $assertStrict = function (array $node, string $path) use (&$assertStrict): void {
+        $types = (array) ($node['type'] ?? []);
+
+        if (in_array('object', $types, true) && isset($node['properties'])) {
+            $properties = array_keys($node['properties']);
+
+            expect($node['required'] ?? [])->toEqualCanonicalizing($properties, "{$path} must list every property in required");
+
+            if (array_key_exists('additionalProperties', $node)) {
+                expect($node['additionalProperties'])->toBeFalse("{$path} must not allow additional properties");
+            }
+
+            foreach ($node['properties'] as $name => $property) {
+                $assertStrict($property, "{$path}.{$name}");
+            }
+        }
+
+        if (is_array($node['items'] ?? null)) {
+            $assertStrict($node['items'], "{$path}[]");
+        }
+
+        foreach ($node['anyOf'] ?? [] as $index => $branch) {
+            $assertStrict($branch, "{$path}|{$index}");
+        }
+    };
+
+    $tools = SandboxTools::for('chat-1')->writableFiles()->toArray();
+
+    expect($tools)->not->toBeEmpty();
+
+    foreach ($tools as $tool) {
+        $schema = (new JsonSchemaTypeFactory)->object($tool->schema(new JsonSchemaTypeFactory))->toArray();
+
+        $assertStrict($schema, ToolNameResolver::resolve($tool));
+    }
 });
 
 it('runs the command in the session sandbox and returns exit code, stdout and stderr', function (): void {

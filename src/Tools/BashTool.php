@@ -49,7 +49,7 @@ final class BashTool implements Approvable, Tool
             'be saved and still present on later calls. Anything written outside the workspace directory may be lost. '.
             'Every call is a new shell, so environment variables and directory changes do not carry over, and the '.
             'sandbox may have no network access. A command is killed after %d seconds unless timeout_seconds asks '.
-            'for longer (at most %d). Long output is truncated.',
+            'for longer (at most %d); pass null for timeout_seconds to use the default. Long output is truncated.',
             $this->session->defaultTimeout(),
             $this->session->maxTimeout(),
         );
@@ -91,14 +91,19 @@ final class BashTool implements Approvable, Tool
             'command' => $schema->string()
                 ->description('The shell command to run. It is passed to the shell as written, so pipes, redirects and several commands joined with && or ; all work.')
                 ->required(),
+            // Required but nullable rather than optional: OpenAI's strict function
+            // calling needs every property listed in "required". Null and a
+            // missing value both mean the default timeout.
             'timeout_seconds' => $schema->integer()
                 ->description(sprintf(
-                    'Optional. How many seconds the command may run before it is killed. Defaults to %d; values above %d are lowered to %d.',
+                    'How many seconds the command may run before it is killed, or null for the default of %d. Values above %d are lowered to %d.',
                     $this->session->defaultTimeout(),
                     $this->session->maxTimeout(),
                     $this->session->maxTimeout(),
                 ))
-                ->min(1),
+                ->min(1)
+                ->nullable()
+                ->required(),
         ];
     }
 

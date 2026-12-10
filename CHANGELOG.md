@@ -4,6 +4,10 @@ All notable changes to Laravel AI Sandbox will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- The bash tool's `timeout_seconds` argument is now required and nullable instead of optional, so the tool schema is accepted by OpenAI strict function calling. `null` and a missing value both use the default timeout.
+
 ## [0.1.0] - 2026-12-09
 
 ### Added
